@@ -45,7 +45,7 @@ def audit(root):
         raise ValueError("Expected an existing site directory")
     pages = {}
     for file in sorted(root.rglob("*.html")):
-        if file.is_symlink() or not file.resolve().is_relative_to(root):
+        if file.is_symlink() or not file.is_file() or not file.resolve().is_relative_to(root):
             continue
         parser = Page()
         parser.feed(file.read_text(encoding="utf-8"))
@@ -69,12 +69,16 @@ def audit(root):
             if link.scheme or link.netloc:
                 continue
             raw_path = unquote(link.path)
-            target = ((root / raw_path.lstrip("/")) if raw_path.startswith("/") else (path.parent / raw_path)).resolve() if raw_path else path
+            try:
+                target = ((root / raw_path.lstrip("/")) if raw_path.startswith("/") else (path.parent / raw_path)).resolve() if raw_path else path
+                if target.is_dir():
+                    target = (target / "index.html").resolve()
+            except (OSError, ValueError, RuntimeError):
+                report(f"invalid link: {href}")
+                continue
             if not target.is_relative_to(root):
                 report(f"link escapes site: {href}")
                 continue
-            if target.is_dir():
-                target = target / "index.html"
             if not target.is_file():
                 report(f"broken internal link: {href}")
             elif link.fragment and target in pages and unquote(link.fragment) not in pages[target].ids:
