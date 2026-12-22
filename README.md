@@ -12,3 +12,6 @@ Outputs JSON and exits nonzero on issues or an empty site. Suitable for CI after
 
 ## Scope
 This is a static check, not a browser-based WCAG audit. Empty alt attributes are allowed for decorative images. URLs must map to actual static files or directory index.html pages; dynamic routing, JavaScript-rendered content, and server rewrites are outside scope.
+
+## Regression coverage
+Directory index links are resolved before checking the final site boundary. Escaping symlinks and malformed paths are reported; encoded fragment identifiers are supported. The tests use isolated temporary directories and never make network requests.
